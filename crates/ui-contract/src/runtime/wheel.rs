@@ -245,6 +245,18 @@ pub(crate) fn begin(ctx: &Context) {
             let (scroll, unit, phase, mods, source) =
                 wheel_in.unwrap_or((Vec2::ZERO, WheelUnit::Point, WheelPhase::Move, frame.mods, WheelSource::Unknown));
             let (touch_zoom, touch_rotation) = frame.multi_touch.map_or((1.0, 0.0), |touch| (touch.zoom, touch.rotation));
+            // DIAG: the pinch share the canvas should read (throttled).
+            if touch_zoom != 1.0 || frame.multi_touch.is_some() {
+                use std::sync::atomic::{AtomicU64, Ordering};
+                static DIAG_TICK: AtomicU64 = AtomicU64::new(0);
+                if DIAG_TICK.fetch_add(1, Ordering::Relaxed) % 4 == 0 {
+                    log::debug!(
+                        "craft diag wheel: at={at:?} touch_zoom={touch_zoom} zoom={} multi={}",
+                        frame.zoom,
+                        frame.multi_touch.is_some()
+                    );
+                }
+            }
             // The pass's own pinch steps and zoom-modifier wheel deltas; the fingers' factor is `touch_zoom` alone.
             let zoom = frame.zoom;
             // A device's end reaches the gesture's owner even when it moves nothing.

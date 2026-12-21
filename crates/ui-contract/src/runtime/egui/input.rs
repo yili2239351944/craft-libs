@@ -439,6 +439,19 @@ pub(crate) fn pointer_read(ctx: &Context) -> PointerRead {
             }
         }
         let multi_touch = input.multi_touch().map(|touch| (touch.translation_delta, touch.zoom_delta, touch.rotation_delta, touch.center_pos));
+        // DIAG: what egui reports while fingers are down (throttled to every 4th pass).
+        if input.any_touches() {
+            use std::sync::atomic::{AtomicU64, Ordering};
+            static DIAG_TICK: AtomicU64 = AtomicU64::new(0);
+            if DIAG_TICK.fetch_add(1, Ordering::Relaxed) % 4 == 0 {
+                log::debug!(
+                    "craft diag: pos={:?} hover={:?} multi={:?}",
+                    input.pointer.interact_pos(),
+                    input.pointer.hover_pos(),
+                    multi_touch
+                );
+            }
+        }
         let held = ALL_BUTTONS
             .into_iter()
             .filter(|button| input.pointer.button_down(*button))
